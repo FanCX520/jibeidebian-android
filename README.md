@@ -68,7 +68,7 @@ python tools\inject_assets_into_ipa.py downloads\Kitanohokano-unsigned.ipa
 
 | | 安卓 | iOS |
 |---|---|---|
-| 加载方式 | APK 内资产 + 本地 HTTP 服务（**为了 Range 拖动视频**） | app 包内文件 + `file://` 直接加载（系统原生支持拖动） |
+| 加载方式 | APK 内资产 + 本地 HTTP 服务（`127.0.0.1:18787`） | app 包内文件 + 本地 HTTP 服务（`127.0.0.1:18788`，`Network.framework`） |
 | 存档桥 | `addJavascriptInterface`，同步调用 | 启动时把已有存档注入成 JS 变量 `__iosSaves`（同步读），写入走异步消息 |
 | 音频解锁 | 关闭（WebView 允许自动播放） | **保留**（WKWebView 首次点击前不出声，靠引擎自己的解锁逻辑） |
 | 退出 | `finish()` 结束 Activity | iOS 不允许自杀，弹提示让用户上滑关闭 |
@@ -76,6 +76,21 @@ python tools\inject_assets_into_ipa.py downloads\Kitanohokano-unsigned.ipa
 
 游戏本体（`www/`）两边完全一样，连 `android-port.js` 都是同一份——它只是检测
 `window.appJsInterface` 是否存在，iOS 侧由原生注入同名对象。
+
+### 为什么 iOS 也不能用 `file://`
+
+第一版用的是 `loadFileURL` + 两个私有偏好键（`allowFileAccessFromFileURLs` /
+`allowUniversalAccessFromFileURLs`，Cordova 多年用的那套）。在 iOS 27 上**启动即闪退**：
+
+```
+-[NSObject(NSKeyValueCoding) setValue:forKey:]
+GameViewController.setupWebView()
+→ SIGABRT
+```
+
+iOS 27 已经把这两个开关从 WKPreferences 移除，KVC 设值直接抛 `NSUnknownKeyException`。
+就算不崩，`file://` 页面也无法 XHR 自己的剧本文件。所以改成和安卓一致的本机 HTTP 服务：
+既能正常 XHR，`<video>` 也有真正的 Range 拖动。
 
 ## 已知风险（没在真机上验证过）
 
