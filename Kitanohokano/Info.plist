@@ -42,6 +42,12 @@
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- the game is served from 127.0.0.1 by an in-process HTTP server -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSHumanReadableCopyright</key>

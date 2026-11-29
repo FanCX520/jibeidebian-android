@@ -4,14 +4,17 @@ import WebKit
 /// iOS host for the TyranoScript visual novel "極北の彼方 -BEYOND THE FAR NORTH-".
 ///
 /// The Windows release is an Electron shell around a plain TyranoScript v5 web app, so the same
-/// `www/` asset tree is bundled untouched and loaded into WKWebView. Unlike the Android port there
-/// is no local HTTP server here: assets are real files inside the app bundle, so a `file://` load
-/// gives working XHR (via the private `allowFileAccessFromFileURLs` preference), web fonts, and
-/// native `<video>` seeking without any byte-range plumbing.
+/// `www/` asset tree is bundled untouched and loaded into WKWebView.
+///
+/// It is served over loopback HTTP rather than loaded with `file://`: iOS 27 no longer exposes the
+/// private `allowFileAccessFromFileURLs` preference (touching it aborts the app at launch), and
+/// without it a file:// page cannot XHR its own scenario files. HTTP also gives `<video>` real
+/// byte-range seeking, exactly like the Android build.
 final class GameViewController: UIViewController {
 
     private var webView: WKWebView!
     private let store = SaveStore()
+    private var server: AssetServer?
 
     // MARK: - Lifecycle
 
@@ -21,6 +24,10 @@ final class GameViewController: UIViewController {
         setupWebView()
         loadGame()
         startBootWatchdog()
+    }
+
+    deinit {
+        server?.stop()
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -37,10 +44,6 @@ final class GameViewController: UIViewController {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.websiteDataStore = .default()
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
-        // Private but long-standing WKWebView switches (the same ones Cordova's WKWebView engine
-        // uses) without which XHR against file:// is rejected by the web process.
-        configuration.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
-        configuration.preferences.setValue(true, forKey: "allowUniversalAccessFromFileURLs")
 
         let controller = WKUserContentController()
         controller.addUserScript(WKUserScript(source: bridgeSource(),
@@ -74,12 +77,23 @@ final class GameViewController: UIViewController {
             showFatal("アセットが見つかりません。\nwww フォルダがアプリに含まれていません。")
             return
         }
-        let index = www.appendingPathComponent("index.html")
-        guard FileManager.default.fileExists(atPath: index.path) else {
+        guard FileManager.default.fileExists(atPath: www.appendingPathComponent("index.html").path) else {
             showFatal("index.html が見つかりません。\nwww フォルダの中身を確認してください。")
             return
         }
-        webView.loadFileURL(index, allowingReadAccessTo: www)
+        let server = AssetServer(root: www)
+        do {
+            try server.start()
+        } catch {
+            showFatal("ゲームサーバーを起動できませんでした。\n\(error)")
+            return
+        }
+        self.server = server
+        guard let url = URL(string: "http://127.0.0.1:\(server.port)/index.html") else {
+            showFatal("内部 URL の生成に失敗しました。")
+            return
+        }
+        webView.load(URLRequest(url: url))
     }
 
     /// Injected before any page script runs: the synchronous save map plus the same
@@ -183,8 +197,9 @@ extension GameViewController: WKNavigationDelegate {
             decisionHandler(.cancel)
             return
         }
-        // Everything the game needs is inside the bundle; never leave the app.
-        if url.isFileURL || url.scheme == "about" {
+        // Everything the game needs is local; never leave the app.
+        if url.isFileURL || url.scheme == "about"
+            || (url.scheme == "http" && (url.host == "127.0.0.1" || url.host == "localhost")) {
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
