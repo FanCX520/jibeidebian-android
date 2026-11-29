@@ -44,10 +44,14 @@
 	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- the game is served from 127.0.0.1 by an in-process HTTP server -->
+		<!-- the game is served from 127.0.0.1 by an in-process HTTP server; ATS must not block it -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>このアプリは内蔵の HTTP サーバー（127.0.0.1）からゲームデータを読み込みます。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSHumanReadableCopyright</key>
