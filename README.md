@@ -1,7 +1,10 @@
 # iOS 版（云构建 + 侧载）
 
-iPhone 上要装一个自己编译的 App，绕不开苹果的签名体系。这个目录就是给
-**GitHub Actions 的 macOS 机器**编译用的工程，你在 Windows 上只负责两件事：推代码、注入资源。
+iPhone 上要装一个自己编译的 App，绕不开苹果的签名体系。这个仓库用
+**GitHub Actions 的 macOS 机器**编译，你在 Windows 上只负责三件事：下载产物、注入资源、侧载。
+
+> ✅ 状态：CI 已跑通（`build-ipa` 绿）。macOS runner 用 `macos-15` ——
+> macOS 14 镜像已于 2026-11-02 退役，写 `macos-14` 会被秒取消，写 `macos-13` 会一直排队。
 
 ## 为什么不是"直接给你一个 IPA"
 
@@ -9,7 +12,7 @@ iOS 的编译器、SDK、`codesign` 只存在于 macOS；iPhone 也只安装"用
 所以流程被拆成三段：
 
 ```
-Windows: 推代码 ──▶ GitHub macOS 机器: 编译出「薄 IPA」(约 5 MB)
+Windows: 推代码 ──▶ GitHub macOS 机器: 编译出「薄 IPA」(约 1.3 MB)
                               │
 Windows: 注入 870 MB 游戏资源 ◀┘
                               │
@@ -44,10 +47,13 @@ Windows: Sideloadly 用你的 Apple ID 重签 ──▶ 装进 iPhone（7 天有
 ## 每次要装到手机时（约 10 分钟）
 
 ```powershell
-# 1) 把下载的 Kitanohokano-unsigned.ipa 放到随便一个位置，然后注入游戏资源
-python tools\inject_assets_into_ipa.py "C:\Users\你\Downloads\Kitanohokano-unsigned.ipa"
+# 0) 拿到 CI 产物（装了 gh 的话一条命令搞定，也可以去仓库 Actions 页面点下载）
+gh run download -R FanCX520/jibeidebian-android -n Kitanohokano-unsigned-ipa -D downloads
 
-# 产出 dist\Kitanohokano-2.5-ios.ipa （约 870 MB）
+# 1) 注入游戏资源（约 30 秒，产出 866 MB）
+python tools\inject_assets_into_ipa.py downloads\Kitanohokano-unsigned.ipa
+
+# 产出 dist\Kitanohokano-2.5-ios.ipa
 ```
 
 2. 打开 Sideloadly：iPhone 用数据线连电脑 → 把 `dist\Kitanohokano-2.5-ios.ipa` 拖进去 →
