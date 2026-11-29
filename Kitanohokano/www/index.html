@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>assets missing</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d111f; color: #e6e6e6;
+                 font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif; }
+    .wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+    .box { max-width: 820px; padding: 28px 34px; border: 1px solid #3a4a6b; border-radius: 10px; }
+    h1 { font-size: 20px; margin: 0 0 12px; color: #9fc4ff; }
+    p  { font-size: 15px; line-height: 1.75; margin: 8px 0; }
+    code { background: #1b2338; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box">
+      <h1>ゲームデータが見つかりません / 游戏数据缺失</h1>
+      <p>这个 IPA 是 CI 产出的「薄包」，里面只有壳，没有 870 MB 的游戏资源。</p>
+      <p>在 Windows 上执行一次资源注入即可：</p>
+      <p><code>python tools/inject_assets_into_ipa.py Kitanohokano-unsigned.ipa</code></p>
+      <p>然后把生成的 <code>dist/Kitanohokano-2.5-ios.ipa</code> 交给 Sideloadly 签名安装。</p>
+    </div>
+  </div>
+</body>
+</html>

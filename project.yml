@@ -1,0 +1,38 @@
+name: Kitanohokano
+
+options:
+  bundleIdPrefix: jp.sukune
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "13.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    ALWAYS_SEARCH_USER_PATHS: "NO"
+
+targets:
+  Kitanohokano:
+    type: application
+    platform: iOS
+    deploymentTarget: "13.0"
+    sources:
+      # Swift sources + Info.plist + asset catalog (www is added separately, below)
+      - path: Kitanohokano
+        excludes:
+          - "www"
+          - "www/**"
+          - "Info.plist"
+      # Folder reference: the whole tree is copied into the .app bundle as `www/`,
+      # which is what GameViewController loads through file://
+      - path: Kitanohokano/www
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jp.sukune.kyokuhoku
+        PRODUCT_NAME: Kitanohokano
+        INFOPLIST_FILE: Kitanohokano/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ENABLE_BITCODE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CLANG_ENABLE_MODULES: "YES"

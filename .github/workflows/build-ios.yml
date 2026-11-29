@@ -1,0 +1,74 @@
+name: build-ipa
+
+# Builds an unsigned IPA on a free GitHub Actions macOS runner.
+# The IPA contains the app shell only (~5 MB); the 870 MB www tree is injected on Windows
+# afterwards by tools/inject_assets_into_ipa.py, so nothing huge ever has to be pushed to git.
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Kitanohokano.xcodeproj \
+            -target Kitanohokano \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | tail -n 60
+
+      - name: Package unsigned IPA
+        run: |
+          set -e
+          APP_PATH="$(find build -name '*.app' -path '*Release-iphoneos*' -maxdepth 6 | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::no .app bundle produced"
+            find build -maxdepth 4 -type d | head -n 40
+            exit 1
+          fi
+          echo "app: $APP_PATH"
+          ls -la "$APP_PATH"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -qry Kitanohokano-unsigned.ipa Payload
+          ls -lh Kitanohokano-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kitanohokano-unsigned-ipa
+          path: Kitanohokano-unsigned.ipa
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
