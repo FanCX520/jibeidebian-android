@@ -1,4 +1,4 @@
-﻿name: build-ipa
+name: build-ipa
 
 # Builds an unsigned IPA on a free GitHub Actions macOS runner.
 # The IPA contains the app shell only (~5 MB); the 870 MB www tree is injected on Windows
@@ -35,7 +35,6 @@ jobs:
             -target Kitanohokano \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
